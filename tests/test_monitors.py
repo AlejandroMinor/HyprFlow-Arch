@@ -188,6 +188,13 @@ def test_apply_reloads_and_restarts_waybar_only_on_change(mon):
     assert "bar-restart.sh " not in mon.log()
 
 
+def test_login_focuses_the_primary_screen(mon):
+    mon.run("apply")
+    assert not any("focus" in line for line in mon.log())
+    mon.run("apply", "--focus-primary", FAKE_RUNNING="waybar")
+    assert any('hl.dsp.focus({ monitor = "TEST-A" })' in line for line in mon.log())
+
+
 def test_a_saved_profile_wins_and_portrait_screens_rotate_the_layout(mon):
     mon.save_profile([entry(BIG, primary=True, bar="full"),
                       entry(SMALL, transform=3, scale=1.5)])

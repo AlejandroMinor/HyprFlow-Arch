@@ -98,8 +98,9 @@ hl.on("hyprland.start", function ()
     -- behind; a fresh session always starts on the normal desktop. No-op when
     -- game mode is off.
     hl.exec_cmd("game-mode.sh off")
-    -- Detects monitors, generates the layout + Waybar config, and starts Waybar.
-    hl.exec_cmd("monitors.sh apply")
+    -- Detects monitors, generates the layout + Waybar config, starts Waybar
+    -- and leaves the focus on the primary monitor.
+    hl.exec_cmd("monitors.sh apply --focus-primary")
     hl.exec_cmd("awww-daemon")
     hl.exec_cmd("~/.local/lib/hyprflow/activate-linux.py")
     hl.exec_cmd("rgb-sync.sh --last")

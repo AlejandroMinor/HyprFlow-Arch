@@ -31,7 +31,8 @@ the next. Start here when you want to know which file to open.
 `dotconfig/hypr/hyprland.lua`, `hyprland.start`:
 
 1. `game-mode.sh off`: a session that ended in game mode starts normal.
-2. `monitors.sh apply`: lays out the screens and starts Waybar (see below).
+2. `monitors.sh apply --focus-primary`: lays out the screens, starts Waybar
+   and focuses the primary monitor (see below).
 3. `awww-daemon` (wallpaper), `activate-linux.py` (watermark),
    `rgb-sync.sh --last` (LED colour).
 4. The daemons, all in `lib/`:
@@ -62,6 +63,8 @@ Hyprland hotplug → monitors.sh apply --notify connected|disconnected → lib/m
     Quickshell bar, which reloads on its own
   → lua changed:  hyprctl reload, then `_after-reload` a second later
                   (awww restore, workspaces back to their monitor)
+  → --focus-primary (login): focus the primary monitor (after
+    `_after-reload` when the lua changed)
   → bars changed, or Waybar not running: bar-restart.sh (not in game mode;
     with the Quickshell bar on it only makes sure Waybar is off)
   → notify (only with --notify): "Screen connected/disconnected · MODEL" and

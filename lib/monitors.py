@@ -50,7 +50,7 @@ LOCK = paths.HYPRFLOW_RUNTIME / "monitors-apply.lock"  # per user, not a shared 
 LOCK_WAIT = 30  # seconds
 SETTLE = 2  # seconds a hotplug waits: a monitor that drops and comes back is not news
 
-USAGE = ("usage: monitors.sh [list|setup|apply|mirror [on [MONITOR]|off|toggle]|"
+USAGE = ("usage: monitors.sh [list|setup|apply [--focus-primary]|mirror [on [MONITOR]|off|toggle]|"
          "solo [on [MONITOR [MODE]]|off|toggle]]")
 
 # Actions a keybind or the Quick Actions panel fires directly. A success
@@ -381,6 +381,16 @@ def restore_workspaces():
         hyprland.dispatch(f"hl.dsp.focus({{ workspace = {focused} }})")
 
 
+def primary_port(profile, detected):
+    """The port of the profile's primary monitor, if it is connected."""
+    entry = next((e for e in profile if e.get("primary") and not e.get("disabled")), None)
+    return port_for(detected, entry["description"]) if entry else None
+
+
+def focus_monitor(port):
+    hyprland.dispatch(f'hl.dsp.focus({{ monitor = "{port}" }})')
+
+
 # Hotplug titles, from `apply --notify connected|disconnected`.
 HOTPLUG = {"connected": "Screen connected", "disconnected": "Screen disconnected"}
 
@@ -423,11 +433,12 @@ def hotplug_title(event):
     return f"{HOTPLUG[event]} · " + " · ".join(changed)
 
 
-def apply(profile=None, announce=None, lead="On"):
+def apply(profile=None, announce=None, lead="On", focus_primary=False):
     """Writes the layout for the monitors connected now and reloads what
     changed. Without a profile: solo while it is on, else the saved one for
     this set, else the default. announce is a notification title (hotplug,
-    mirror, solo); login passes none and stays quiet."""
+    mirror, solo); login passes none and stays quiet. focus_primary (login)
+    leaves the focus on the primary monitor."""
     detected = detect()
     sig = signature(detected)
     used_default = False
@@ -462,6 +473,7 @@ def apply(profile=None, announce=None, lead="On"):
         warn(f"{BARS_TEMPLATE} not found; skipping waybar regeneration")
     lua, bars = generate(profile, detected, template, port_connected)
 
+    focus = primary_port(profile, detected) if focus_primary else None
     lua_changed = write_if_changed(ACTIVE_LUA, lua)
     bars_changed = bars is not None and write_if_changed(
         WAYBAR_CONFIG, json.dumps(bars, indent=2, ensure_ascii=False) + "\n")
@@ -474,8 +486,10 @@ def apply(profile=None, announce=None, lead="On"):
         # A monitor switched back on comes up without its wallpaper, and the
         # monitors must be on to take their workspaces back: both a moment
         # later, detached.
-        subprocess.Popen([sys.executable, __file__, "_after-reload"],
+        subprocess.Popen([sys.executable, __file__, "_after-reload"] + ([focus] if focus else []),
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    elif focus:
+        focus_monitor(focus)
 
     # game-mode.sh hides Waybar and brings it back itself when it ends.
     if GAME_MODE_STATE.exists():
@@ -735,6 +749,8 @@ def main(argv):
             if shutil.which("awww"):
                 subprocess.run(["awww", "restore"], capture_output=True, timeout=10)
             restore_workspaces()
+            if args:
+                focus_monitor(args[0])
         elif command in ("apply", "mirror", "solo"):
             # apply --notify connected|disconnected: a hotplug says which.
             event = None
@@ -743,12 +759,14 @@ def main(argv):
                 event = args[at + 1] if at + 1 < len(args) else ""
                 args = args[:at]
                 time.sleep(SETTLE)  # let a flapping monitor come back first
+            focus_primary = "--focus-primary" in args
+            args = [a for a in args if a != "--focus-primary"]
             with take_lock():
                 if command == "apply":
                     # Compared under the lock: the apply before this one is done.
                     announce = hotplug_title(event) if event is not None else None
                     lead = "Still on" if event == "disconnected" else "On"
-                    apply(announce=announce, lead=lead)
+                    apply(announce=announce, lead=lead, focus_primary=focus_primary)
                 elif command == "mirror":
                     cmd_mirror(*args[:2])
                 else:

@@ -71,6 +71,20 @@ hl.window_rule({
     tag              = "+hyprglass_disabled",
 })
 
+-- OnlyOffice's context menus: given focus, OnlyOffice closes them at once.
+-- They draw their own frame.
+hl.window_rule({
+    name         = "onlyoffice-menus",
+    match        = { class = "^ONLYOFFICE$", title = "^ONLYOFFICE$", xwayland = true, float = true },
+    no_focus     = true,
+    border_size  = 0,
+    rounding     = 0,
+    no_shadow    = true,
+    no_blur      = true,
+    opaque       = true,
+    tag          = "+hyprglass_disabled",
+})
+
 hl.window_rule({
     name       = "center-vscode-dialogs",
     match      = { class = "^(Code|code-url-handler)$", fullscreen = false },

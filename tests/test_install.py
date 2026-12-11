@@ -276,6 +276,12 @@ def test_theme_turns_gtk_apps_dark(env):
     assert "gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark" in calls
 
 
+def test_theme_sets_the_default_cursor_from_env_lua(env):
+    run(env, "config", "theme")
+    index = Path(env["HOME"]) / ".icons" / "default" / "index.theme"
+    assert index.read_text() == "[Icon Theme]\nInherits=Bibata-Modern-Classic\n"
+
+
 def test_config_ships_dark_qt_and_the_pinentry_choice(env):
     run(env, "config")
     config = Path(env["HOME"]) / ".config"

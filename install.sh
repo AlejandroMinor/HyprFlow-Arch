@@ -495,6 +495,15 @@ apply_theme() {
         gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
         gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
     fi
+
+    # XWayland apps (Chromium/CEF: OnlyOffice) fall back to the "default"
+    # cursor theme, not XCURSOR_THEME. The name lives in env.lua.
+    local cursor
+    cursor=$(sed -n 's/.*hl\.env("XCURSOR_THEME", *"\([^"]*\)").*/\1/p' "$REPO_PATH/dotconfig/hypr/env.lua")
+    if [ -n "$cursor" ]; then
+        mkdir -p "$HOME/.icons/default"
+        printf '[Icon Theme]\nInherits=%s\n' "$cursor" > "$HOME/.icons/default/index.theme"
+    fi
 }
 
 setup_lockscreen() {

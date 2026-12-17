@@ -11,7 +11,8 @@
     `waybar` (`WaybarModule`).
   - `lib/common.sh` (Bash): `msg`, `warn`, `notify`, `load_palette`, and where
     `bin/` and `lib/` are.
-- `dotconfig/`: copied into `~/.config` by `install.sh config`.
+- `dotconfig/`: copied into `~/.config` by `install.sh config`, except `nvim/`,
+  which only `install.sh nvim` installs.
   `dotconfig/quickshell/hyprflow/bar/` is the Quickshell bar (`bar.json` +
   `modules/`, docs/bar.md).
   `dotconfig/quickshell/hyprflow/` holds the Quickshell panels (`qs -c hyprflow`):

@@ -349,3 +349,34 @@ def test_config_alone_leaves_the_bar_as_it_is(env):
 
 def test_an_unknown_bar_is_refused(env):
     assert run(env, "config", "--bar=polybar").returncode == 1
+
+
+def test_config_leaves_nvim_alone(env):
+    result = run(env, "config")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not (Path(env["HOME"]) / ".config" / "nvim").exists()
+
+
+def test_nvim_installs_on_a_fresh_machine(env):
+    result = run(env, "nvim")
+    assert result.returncode == 0, result.stdout + result.stderr
+    nvim = Path(env["HOME"]) / ".config" / "nvim"
+    for path in ("init.lua", "lazy-lock.json", "lua/mappings.lua"):
+        assert (nvim / path).read_bytes() == (REPO / "dotconfig" / "nvim" / path).read_bytes()
+
+
+def test_nvim_keeps_an_existing_config_unless_told(env):
+    config = seed(env, ["nvim/init.lua"])
+    assert "Skipped" in run(env, "nvim").stdout
+    assert "Skipped" in run_tty(env, "nvim", answers=["n"]).stdout
+    assert (config / "nvim" / "init.lua").read_text() == "mine\n"
+    assert not list(config.glob("nvim.bak-*"))
+
+
+def test_nvim_moves_an_existing_config_to_a_backup(env):
+    config = seed(env, ["nvim/init.lua", "nvim/lua/plugins/old.lua"])
+    run_tty(env, "nvim", answers=["y"])
+    (backup,) = config.glob("nvim.bak-*")
+    assert (backup / "init.lua").read_text() == "mine\n"
+    assert (config / "nvim" / "lua" / "mappings.lua").exists()
+    assert not (config / "nvim" / "lua" / "plugins" / "old.lua").exists()

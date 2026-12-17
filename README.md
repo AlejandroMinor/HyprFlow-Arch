@@ -52,6 +52,7 @@ install.sh theme            # just recolour
 install.sh monitors         # just the monitor wizard
 install.sh lockscreen       # just rebuild the lockscreen layout
 install.sh zsh              # just install .zshrc
+install.sh nvim             # just install the Neovim config
 install.sh config theme     # steps combine
 ```
 
@@ -60,6 +61,7 @@ install.sh config theme     # steps combine
 | `--with-deps` | Install the missing packages (pacman, then yay or paru) |
 | `--with-plugins` | Install the missing Hyprland plugins (compiles, slow) |
 | `--with-zsh` | Include the zsh step in a full run |
+| `--with-nvim` | Include the nvim step in a full run |
 | `--bar=quickshell\|waybar` | Which bar to use (a full run asks; otherwise it stays as it is) |
 | `--help` | The list above |
 
@@ -193,7 +195,7 @@ Once it runs, for changing things or looking them up:
 | Change what is in the bar and how it looks | [Waybar](docs/waybar.md) |
 | Change colours, wallpaper, presets, the launcher, dark apps | [Theming](docs/theming.md) |
 | Change the lockscreen layout and avatar | [Lockscreen](docs/lockscreen.md) |
-| Set up zsh, RGB lighting, battery alerts, a Bolt receiver, a trackpad | [Optional setup](docs/optional-setup.md) |
+| Set up zsh, Neovim, RGB lighting, battery alerts, a Bolt receiver, a trackpad | [Optional setup](docs/optional-setup.md) |
 | Know what a given script does | [Scripts](docs/scripts.md) |
 | Understand how it is built, add a module, run the tests | [Development](docs/development.md) |
 

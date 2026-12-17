@@ -12,6 +12,7 @@ CONFIG_DEST="$HOME/.config"
 WITH_DEPS=false
 WITH_PLUGINS=false
 WITH_ZSH=false
+WITH_NVIM=false
 BAR=""   # quickshell | waybar; empty: a full run asks, anything else keeps it
 
 # Steps asked for on the command line. With none named, everything runs.
@@ -33,11 +34,13 @@ Steps:
   lockscreen  seed the avatar and build the hyprlock layout
   monitors    run the monitor wizard
   zsh         install .zshrc, and offer to make zsh your shell
+  nvim        install the Neovim config (NvChad)
 
 Options:
   --with-deps      install the missing packages (pacman, then yay or paru)
   --with-plugins   install the missing Hyprland plugins (compiles, slow)
   --with-zsh       include the zsh step in a full run
+  --with-nvim      include the nvim step in a full run
   --bar=quickshell|waybar
                    which bar to use (a full run asks; otherwise it stays)
   -h, --help       show this
@@ -52,10 +55,11 @@ EOF
 
 for arg in "$@"; do
     case "$arg" in
-        check|config|theme|lockscreen|monitors|zsh) RUN[$arg]=1 ;;
+        check|config|theme|lockscreen|monitors|zsh|nvim) RUN[$arg]=1 ;;
         --with-deps)    WITH_DEPS=true ;;
         --with-plugins) WITH_PLUGINS=true ;;
         --with-zsh)     WITH_ZSH=true ;;
+        --with-nvim)    WITH_NVIM=true ;;
         --bar=quickshell|--bar=waybar) BAR="${arg#--bar=}" ;;
         -h|--help)      usage; exit 0 ;;
         *)
@@ -69,6 +73,7 @@ if [ ${#RUN[@]} -eq 0 ]; then
     FULL_RUN=true
     for step in check config theme lockscreen monitors; do RUN[$step]=1; done
     [ "$WITH_ZSH" = true ] && RUN[zsh]=1
+    [ "$WITH_NVIM" = true ] && RUN[nvim]=1
 fi
 
 # One per progress() call in the functions each step runs. Keep in sync.
@@ -79,6 +84,7 @@ want theme      && TOTAL_STEPS=$((TOTAL_STEPS + 1))
 want lockscreen && TOTAL_STEPS=$((TOTAL_STEPS + 1))
 want monitors   && TOTAL_STEPS=$((TOTAL_STEPS + 1))
 want zsh        && TOTAL_STEPS=$((TOTAL_STEPS + 1))
+want nvim       && TOTAL_STEPS=$((TOTAL_STEPS + 1))
 if want config || want theme || want lockscreen; then
     TOTAL_STEPS=$((TOTAL_STEPS + 1))                  # reload
 fi
@@ -167,7 +173,7 @@ check_dependencies() {
 
     # `check` on its own only reports; the steps after it would copy a config
     # onto a system that cannot fully run it, so those wait for an answer.
-    if ! want config && ! want theme && ! want lockscreen && ! want monitors && ! want zsh; then
+    if ! want config && ! want theme && ! want lockscreen && ! want monitors && ! want zsh && ! want nvim; then
         [ "$WITH_DEPS" = true ] || echo "   Re-run with --with-deps to install them."
         return 0
     fi
@@ -382,7 +388,8 @@ copy_configs() {
         rofi/hyprflow/colors.rasi swaync/colors.css
     )
 
-    local excludes=() path
+    # nvim is opt-in: its own step installs it.
+    local excludes=(--exclude=./nvim) path
     for path in "${generated[@]}"; do excludes+=(--exclude="./$path"); done
     # tar, not cp: it can leave paths out. Dotfiles included.
     tar -C "$REPO_PATH/dotconfig" "${excludes[@]}" -cf - . | tar -C "$CONFIG_DEST" -xf -
@@ -578,6 +585,31 @@ setup_zsh() {
     fi
 }
 
+setup_nvim() {
+    progress "NEOVIM"
+    local src="$REPO_PATH/dotconfig/nvim"
+    local dest="$CONFIG_DEST/nvim"
+    local reply backup
+
+    if [ -e "$dest" ] || [ -L "$dest" ]; then
+        read -r -p "  ~/.config/nvim already exists. Replace it? [y/N] " reply
+        if [[ ! "$reply" =~ ^[Yy]$ ]]; then
+            echo "  Skipped."
+            return 0
+        fi
+        # Moved, not copied over: leftover plugin files would still load.
+        backup="$dest.bak-$(date +%Y%m%d-%H%M%S)"
+        if ! mv -T "$dest" "$backup"; then
+            FAILED_STEPS+=("install.sh nvim|could not back up ~/.config/nvim")
+            return 0
+        fi
+        echo "  Backup saved to ~/.config/${backup##*/}"
+    fi
+
+    cp -r "$src" "$dest"
+    echo "󰄬 ~/.config/nvim installed."
+}
+
 # The bar: the qs-bar flag file picks the Quickshell one over Waybar, read at
 # login and by bar-restart.sh. A running Quickshell is told too, to switch now.
 choose_bar() {
@@ -634,6 +666,7 @@ fi
 
 want monitors && setup_monitors
 want zsh      && setup_zsh
+want nvim     && setup_nvim
 want config   && choose_bar
 
 # monitors.sh restarts Waybar itself after regenerating the bars, so only do it

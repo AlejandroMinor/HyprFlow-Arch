@@ -8,6 +8,15 @@ changing your login shell). Needs
 `oh-my-zsh-git` from the AUR. Adds git/sudo/copypath/fzf plugins, autosuggestions,
 syntax highlighting, fzf-tab with `bat` preview, and zoxide (`z`, `zi`).
 
+## Neovim
+
+`install.sh nvim` installs a [NvChad](https://nvchad.com) config (it asks first,
+and moves an existing `~/.config/nvim` to a dated backup). Needs
+`neovim git ripgrep`; `lazygit` is handy next to it. Plugins download on the first
+start. `install.sh config` leaves Neovim alone.
+
+The keys are in [Neovim keys](neovim.md).
+
 ## RGB lighting
 
 With [OpenRGB](https://openrgb.org) the case lighting follows

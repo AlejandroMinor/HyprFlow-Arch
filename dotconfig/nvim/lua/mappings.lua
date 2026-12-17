@@ -9,13 +9,13 @@ map("i", "jk", "<ESC>")
 
 -- map({ "n", "i", "v" }, "<C-s>", "<cmd> w <cr>")
 
--- git: move between changes. In a diff, use Vim's own jumps.
+-- git: move between changes, staged ones too. In a diff, use Vim's own jumps.
 local function hunk(key, direction)
   return function()
     if vim.wo.diff then
       vim.cmd.normal { key, bang = true }
     else
-      require("gitsigns").nav_hunk(direction)
+      require("gitsigns").nav_hunk(direction, { target = "all" })
     end
   end
 end
